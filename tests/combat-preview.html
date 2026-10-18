@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>原版戰鬥動作校驗</title>
+<style>body{margin:0;background:#151913;color:#d8c99b;font:14px system-ui;display:grid;justify-content:center;padding:20px 10px}main{width:640px;max-width:calc(100vw - 20px)}h1{font-size:17px;font-weight:500}canvas{width:100%;height:auto;display:block;image-rendering:pixelated}nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}button{background:#33362a;color:#ecdaaa;border:1px solid #777554;padding:6px 10px;cursor:pointer}p{font-size:12px;line-height:1.7}output{font-size:12px;color:#a8b694}</style></head>
+<body><main><h1>原版張飛出招與擊飛動作</h1><canvas width="640" height="480" id="canvas"></canvas>
+<nav><button id="play">播放擊殺動作</button><button id="attack">出招</button><button id="hit">擊飛</button><button id="done">完成</button></nav>
+<output id="state">讀取中…</output><p>使用原包 SPR 精靈及 SPE 動作指令；本頁重播網頁版的實際戰鬥渲染。動作時間的毫秒換算仍待與原程式對照。</p></main>
+<script type="module" src="./combat-preview.js"></script></body></html>

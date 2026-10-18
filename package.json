@@ -1,0 +1,15 @@
+{
+  "name": "sanguo-web",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/*.test.js",
+    "preview": "vite preview --port 3000 --host"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

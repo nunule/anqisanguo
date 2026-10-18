@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>敵我範圍查看校驗</title>
+<style>body{margin:0;background:#151913;color:#d8c99b;font:14px system-ui;display:grid;justify-content:center;padding:16px 10px}main{width:640px;max-width:calc(100vw - 20px)}h1{font-size:17px;font-weight:500}.board{position:relative}canvas{width:100%;height:auto;display:block;image-rendering:pixelated;touch-action:none}#hotspots{position:absolute;inset:0;pointer-events:none}.hotspot{position:absolute;pointer-events:auto;opacity:0}nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}button{background:#33362a;color:#ecdaaa;border:1px solid #777554;padding:6px 10px;cursor:pointer}p,output{font-size:12px;line-height:1.8}output{color:#b6cc9e}.hidden{display:none}</style></head>
+<body><main><h1>敵我武將範圍 · 正式遊戲交互校驗</h1><p>懸停敵將看範圍；左鍵可固定查看。選中己方後，懸停敵將仍保留己方選擇。右鍵先取消，再按進全景。</p>
+<div class="board"><canvas id="gameCanvas" width="640" height="480" aria-label="範圍校驗戰場"></canvas><div id="hotspots"></div></div>
+<nav><button id="reset">重設三軍局面</button><button id="cannon">炮隔子局面</button><button id="overview">全景</button></nav>
+<output id="state"></output><p id="status"></p><p id="announcement" aria-live="polite"></p>
+<p>此頁使用正式 Game、Renderer 和規則模組，僅固定初始棋子；進度只存在本頁記憶體。</p>
+<div class="hidden"><button id="btnSound"></button><button id="btnResume"></button><button id="btnPause"></button><button id="btnUndo"></button><button id="btnFullscreen"></button><select id="speed"><option value="1">1</option></select></div></main>
+<script type="module" src="./inspection-preview.js"></script></body></html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#151713">
+  <meta name="description" content="暗棋三國志，1997 年力藝經典。原版像素素材、五大戰場、三軍暗棋對弈。">
+  <title>暗棋三國志 · 1997</title>
+  <link rel="icon" href="/assets/original/flag-00.png" type="image/png">
+</head>
+<body>
+  <main class="shell" id="shell">
+    <header class="toolbar">
+      <div class="identity"><span class="seal" aria-hidden="true">棋</span><div><h1>暗棋三國志</h1><span class="edition">力藝資訊 <i>／</i> 1997</span></div></div>
+      <nav class="tools" aria-label="遊戲控制">
+        <button id="btnResume" hidden>繼續對局</button>
+        <button id="btnUndo" hidden title="U">悔棋</button>
+        <button id="btnPause" hidden title="Esc">暫停</button>
+        <button id="btnSound" aria-pressed="true">音效 開</button>
+        <button id="btnRules" title="H">玩法</button>
+        <button id="btnFullscreen" title="F">全螢幕 <span aria-hidden="true">⛶</span></button>
+      </nav>
+    </header>
+    <section class="game-window" aria-label="暗棋三國志遊戲畫面" aria-busy="true">
+      <canvas id="gameCanvas" width="640" height="480" tabindex="0" aria-label="三國戰場，懸停明子查看敵我範圍，Shift加點擊只查看；左鍵翻棋與移動，右鍵取消選子或看全景，H查看玩法。"></canvas>
+      <div id="hotspots" class="hotspots"></div>
+      <div id="loading" class="loading"><div class="loading-inner"><p>三 軍 整 備 中</p><div class="load-track"><span id="load-progress"></span></div><span id="load-message">讀取原版資源…</span></div></div>
+      <video id="introVideo" playsinline preload="none" hidden src="/assets/original/intro.mp4" aria-label="原版片頭"></video>
+    </section>
+    <div class="status-row"><span class="status-dot" aria-hidden="true"></span><p id="status">正在載入原版資源…</p><label class="speed-label">節奏 <select id="speed" aria-label="遊戲節奏"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label></div>
+    <footer class="footer"><span>懸停 查看敵我範圍 <b>·</b> 左鍵 走棋 <b>·</b> 右鍵 取消／全景</span><div><button id="btnOverview" title="M">全景</button><button id="btnGrid" title="G">格線</button><button id="btnIntro">片頭</button><span class="pixel-label">640 × 480 <i>ORIGINAL PIXELS</i></span></div></footer>
+    <div id="announcement" class="sr-only" aria-live="polite"></div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
