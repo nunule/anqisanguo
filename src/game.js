@@ -10,7 +10,7 @@ import { Screen, ViewConstants as V, SaveConstants, Factions } from './constants
 
 export class Game {
   constructor(canvas, hotspots) {
-    this.canvas = canvas; this.hotspots = hotspots;
+    this.active = true; this.canvas = canvas; this.hotspots = hotspots;
     this.renderer = new Renderer(canvas);
     this.saves = new SaveStore(assets.data);
     GameRules.setMovement(assets.data.movement);
@@ -110,22 +110,21 @@ export class Game {
         add('start', '出征：開始對局', 333, 286, 79, 34, () => this.startBattle());
         break;
       case Screen.BATTLE: {
-        const xs = [98, 185, 271, 357, 443, 529];
+        const xs = [97, 183, 270, 356, 441, 526];
         const entries = [['load', '讀取進度', () => this.open(Screen.LOAD)], ['save', '儲存進度', () => this.open(Screen.SAVE)],
-          ['sound', '音效開關', () => this.toggleSound()], ['music', '音樂', () => this.toast('此版本未附光碟背景音樂；原版語音與音效可正常播放。')],
+          ['sound', '音效開關', () => this.toggleSound()],
+          ['music', '音樂開關', () => { const on = sounds.toggleMusic(); this.toast(on ? '背景音樂：開啟' : '背景音樂：關閉'); }],
           ['title', '回主畫面', () => this.goTitle()], ['pause', '結束遊戲／暫停選單', () => this.open(Screen.PAUSE)]];
-        entries.forEach(([id, label, fn], i) => add(id, label, xs[i], 428, 77, 30, fn));
+        entries.forEach(([id, label, fn], i) => add(id, label, xs[i], 426, 76, 27, fn));
         break;
       }
       case Screen.LOAD:
       case Screen.SAVE:
         for (let i = 0; i < SaveConstants.SLOTS; i++) add(`slot-${i}`, `進度欄位 ${i + 1}`, 185, 149 + i * 25, 270, 24,
           () => { this.selectedSlot = i; });
-        add('back', '上一步：返回', 233, 286, 79, 34, () => this.close());
-        add('slot-confirm', this.screen === Screen.SAVE ? '確認儲存進度' : '確認讀取進度', 333, 286, 79, 34,
+        add('back', '返回', 233, 286, 79, 34, () => this.close());
+        add('slot-confirm', this.screen === Screen.SAVE ? '儲存' : '讀取', 333, 286, 79, 34,
           () => this.screen === Screen.SAVE ? this.saveSlot() : this.loadSlot());
-        if (this.screen === Screen.LOAD && this.saves.readAll()[SaveConstants.AUTO_SLOT]) add('auto', '讀取自動進度', 207, 355, 226, 28,
-          () => { this.selectedSlot = SaveConstants.AUTO_SLOT; this.loadSlot(); });
         break;
       case Screen.PAUSE:
         add('continue', '繼續遊戲', 224, 193, 192, 26, () => this.setScreen(Screen.BATTLE));
@@ -138,10 +137,6 @@ export class Game {
         add('back', '關閉玩法說明', 480, 64, 82, 28, () => this.close());
         if (this.helpPage === 1) for (let i = 0; i < 8; i++) add(`kind-${i}`, ['主公', '軍師', '武將', '長槍兵', '刀盾兵', '騎兵', '火炮', '戰車'][i],
           76 + i % 4 * 124, 108 + Math.floor(i / 4) * 33, 116, 26, () => { this.helpKind = i; });
-        break;
-      case Screen.RESULT:
-        add('again', '再戰一局', 156, 400, 150, 30, () => this.startBattle());
-        add('title', '回主畫面', 334, 400, 150, 30, () => this.goTitle());
         break;
     }
   }
@@ -275,7 +270,15 @@ export class Game {
     if (this.selected && board.getPiece(this.selected.r, this.selected.c)?.faction === this.session.turn && move) {
       this.perform({ ...move, fromR: this.selected.r, fromC: this.selected.c }); return;
     }
-    if (piece?.covered) { this.perform({ type: 'reveal', ...pos }); return; }
+    if (piece?.covered) {
+      if (this.selected) {
+        this.clearSelection();
+        sounds.cancel();
+        return;
+      }
+      this.perform({ type: 'reveal', ...pos });
+      return;
+    }
     if (piece?.faction === this.session.turn) {
       this.inspected = null; this.selected = pos; this.validMoves = GameRules.getValidMoves(board, pos.r, pos.c);
       sounds.select(assets.character(piece.id));
@@ -290,15 +293,16 @@ export class Game {
     const duration = detail.type === 'reveal' ? V.REVEAL_TIME : V.MOVE_TIME;
     this.animation = detail.target ? new CombatAnimation(detail, this.session.board, assets.data) : { detail, elapsed: 0, duration };
     if (detail.type === 'reveal') { sounds.flip(); sounds.select(assets.character(detail.piece.id)); }
-    else if (!detail.target) sounds.click();
+    else if (!detail.target) sounds.step();
     this.aiWait = V.AI_DELAY;
     this.updateStatus();
   }
   toggleOverview() { if (this.screen === Screen.BATTLE) { this.overview = !this.overview; this.hoverCell = null; } }
   rightClick() {
-    if (this.screen !== Screen.BATTLE) return;
+    if (this.active === false || this.screen !== Screen.BATTLE) return;
     if (!this.overview && (this.selected || this.inspected)) {
       this.clearSelection(); this.hoverCell = null; this.pointer = null;
+      sounds.cancel();
     } else this.toggleOverview();
   }
   bindEvents() {
@@ -307,13 +311,16 @@ export class Game {
       return { x: (e.clientX - rect.left) * V.WIDTH / rect.width, y: (e.clientY - rect.top) * V.HEIGHT / rect.height };
     };
     this.canvas.addEventListener('pointerdown', e => {
-      if (this.screen !== Screen.BATTLE || e.button !== 0) return;
+      sounds.initAudioContext();
+      if (this.active === false || e.button !== 0) return;
+      if (this.screen === Screen.RESULT) { this.goTitle(); return; }
+      if (this.screen !== Screen.BATTLE) return;
       const p = point(e); this.pointer = p;
       this.drag = { x: p.x, y: p.y, lastX: p.x, lastY: p.y, moved: false };
       this.canvas.setPointerCapture(e.pointerId);
     });
     this.canvas.addEventListener('pointermove', e => {
-      if (this.screen !== Screen.BATTLE) return;
+      if (this.active === false || this.screen !== Screen.BATTLE) return;
       const p = point(e); this.pointer = p;
       if (this.drag) {
         if (Math.hypot(p.x - this.drag.x, p.y - this.drag.y) > 6) this.drag.moved = true;
@@ -334,17 +341,19 @@ export class Game {
     this.canvas.addEventListener('pointerleave', () => { this.pointer = null; this.hoverCell = null; });
     this.canvas.addEventListener('contextmenu', e => { e.preventDefault(); this.rightClick(); });
     this.canvas.addEventListener('wheel', e => {
-      if (this.screen !== Screen.BATTLE || this.overview) return;
+      if (this.active === false || this.screen !== Screen.BATTLE || this.overview) return;
       e.preventDefault(); this.cameraTarget = null;
       this.camera.x += e.deltaX; this.camera.y += e.deltaY; this.clampCamera();
     }, { passive: false });
     window.addEventListener('keydown', e => {
+      if (this.active === false) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key) && this.screen === Screen.BATTLE) {
         e.preventDefault(); this.keys.add(key); this.cameraTarget = null; return;
       }
       if (e.repeat) return;
+      if (this.screen === Screen.RESULT) { this.goTitle(); return; }
       if (key === 'escape') { if (this.screen === Screen.BATTLE) this.open(Screen.PAUSE); else if (this.screen !== Screen.TITLE) this.close(); }
       else if (key === 'h') this.open(Screen.HELP);
       else if (key === 'f') document.getElementById('btnFullscreen').click();
@@ -359,15 +368,26 @@ export class Game {
     window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => { this.keys.clear(); this.drag = null; });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.screen === Screen.BATTLE && !this.animation) this.open(Screen.PAUSE);
+      if (this.active !== false && document.hidden && this.screen === Screen.BATTLE && !this.animation) this.open(Screen.PAUSE);
     });
   }
   update(dt) {
     this.time += dt; this.toastTime = Math.max(0, this.toastTime - dt);
-    if (this.screen !== Screen.BATTLE) return;
+    if (this.active === false || this.screen !== Screen.BATTLE) return;
     if (!this.overview) {
-      const dx = Number(this.keys.has('arrowright')) - Number(this.keys.has('arrowleft'));
-      const dy = Number(this.keys.has('arrowdown')) - Number(this.keys.has('arrowup'));
+      let dx = Number(this.keys.has('arrowright')) - Number(this.keys.has('arrowleft'));
+      let dy = Number(this.keys.has('arrowdown')) - Number(this.keys.has('arrowup'));
+
+      // 1997 authentic PC mouse edge scrolling (when pointer is near viewport borders)
+      if (!this.drag?.moved && this.pointer && this.inField(this.pointer.x, this.pointer.y)) {
+        const edgeMargin = 24;
+        const f = V.FIELD;
+        if (this.pointer.x <= f.x + edgeMargin) dx -= 1;
+        else if (this.pointer.x >= f.x + f.w - edgeMargin) dx += 1;
+        if (this.pointer.y <= f.y + edgeMargin) dy -= 1;
+        else if (this.pointer.y >= f.y + f.h - edgeMargin) dy += 1;
+      }
+
       this.camera.x += dx * V.PAN_SPEED * dt / 1000; this.camera.y += dy * V.PAN_SPEED * dt / 1000;
       if (this.cameraTarget) {
         const ease = 1 - Math.exp(-dt / 110);

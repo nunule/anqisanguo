@@ -1,51 +1,96 @@
 import './style.css';
 import { assets } from './assets.js';
 import { sounds } from './sound.js';
-import { Game } from './game.js';
+import { Game as ChessGame } from './game.js';
 import { Screen } from './constants.js';
 
-const canvas = document.getElementById('gameCanvas');
-const loading = document.getElementById('loading');
-const progress = document.getElementById('load-progress');
-const message = document.getElementById('load-message');
-
+const byId = id => document.getElementById(id);
 async function boot() {
   try {
-    await assets.loadAll(p => { progress.style.width = `${p * 100}%`; message.textContent = `讀取原版資源 ${Math.round(p * 100)}%`; });
-    const game = new Game(canvas, document.getElementById('hotspots'));
-    loading.hidden = true; document.querySelector('.game-window').setAttribute('aria-busy', 'false');
-    document.getElementById('btnRules').onclick = () => game.open(Screen.HELP);
-    document.getElementById('btnSound').onclick = () => game.toggleSound();
-    document.getElementById('btnResume').onclick = () => game.resume();
-    document.getElementById('btnPause').onclick = () => game.open(Screen.PAUSE);
-    document.getElementById('btnUndo').onclick = () => game.undo();
-    document.getElementById('btnOverview').onclick = () => game.toggleOverview();
-    document.getElementById('btnGrid').onclick = () => { game.grid = !game.grid; game.saveOptions(); game.toast(game.grid ? '戰場格線已開啟。' : '戰場格線已關閉。'); };
-    document.getElementById('speed').onchange = e => { game.speed = Number(e.target.value); game.saveOptions(); };
-    document.getElementById('btnFullscreen').onclick = async () => {
+    await assets.loadAll(p => {
+      byId('load-progress').style.width = `${p * 100}%`;
+      byId('load-message').textContent = `讀取三國資源 ${Math.round(p * 100)}%`;
+    });
+    const canvas = byId('gameCanvas');
+    const chess = new ChessGame(canvas, byId('hotspots'));
+    window.chess = chess;
+
+    const soundLabel = () => {
+      const on = sounds.enabled;
+      byId('btnSound').textContent = on ? '音效 開' : '音效 關';
+      byId('btnSound').setAttribute('aria-pressed', String(on));
+    };
+
+    byId('btnRules').onclick = () => chess.open(Screen.HELP);
+    byId('btnSound').onclick = () => { chess.toggleSound(); soundLabel(); };
+    byId('btnPause').onclick = () => chess.open(Screen.PAUSE);
+    byId('btnResume').onclick = () => chess.resume();
+    byId('btnUndo').onclick = () => chess.undo();
+    byId('btnOverview').onclick = () => chess.toggleOverview();
+    byId('btnGrid').onclick = () => { chess.grid = !chess.grid; chess.saveOptions(); };
+    byId('speed').onchange = e => { chess.speed = Number(e.target.value); chess.saveOptions(); };
+    byId('btnFullscreen').onclick = async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
-        else await document.getElementById('shell').requestFullscreen();
-      } catch { game.toast('目前瀏覽器不支援全螢幕。'); }
+        else await byId('shell').requestFullscreen();
+      } catch {
+        byId('announcement').textContent = '目前瀏覽器不支援全螢幕。';
+      }
     };
-    const video = document.getElementById('introVideo');
+
+    const updateFullscreenState = () => {
+      const isFull = Boolean(document.fullscreenElement);
+      const btn = byId('btnFullscreen');
+      if (btn) {
+        btn.innerHTML = isFull ? '視窗化 <span aria-hidden="true">🗗</span>' : '全螢幕 <span aria-hidden="true">⛶</span>';
+        btn.title = isFull ? '退出全螢幕 (F / Esc)' : '全螢幕 (F)';
+      }
+    };
+    document.addEventListener('fullscreenchange', updateFullscreenState);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenState);
+
+    const video = byId('introVideo');
     let previousScreen;
-    const finishVideo = () => { video.pause(); video.hidden = true; if (previousScreen) { game.setScreen(previousScreen); previousScreen = null; } };
-    document.getElementById('btnIntro').onclick = () => {
-      if (game.animation) return;
-      previousScreen = game.screen;
-      game.setScreen(Screen.PAUSE); sounds.stop(); video.hidden = false; video.currentTime = 0;
-      video.play().catch(() => { finishVideo(); game.toast('目前瀏覽器無法播放片頭。'); });
+    const finishVideo = () => {
+      video.pause();
+      video.hidden = true;
+      if (previousScreen) {
+        chess.setScreen(previousScreen);
+        previousScreen = null;
+      }
     };
-    video.addEventListener('ended', finishVideo); video.addEventListener('click', finishVideo);
-    let lastTime = performance.now();
-    function loop(time) { const dt = Math.min(50, time - lastTime); lastTime = time; game.render(dt); requestAnimationFrame(loop); }
+    byId('btnIntro').onclick = () => {
+      if (chess.animation) return;
+      previousScreen = chess.screen;
+      chess.setScreen(Screen.PAUSE);
+      sounds.stop();
+      video.hidden = false;
+      video.currentTime = 0;
+      video.play().catch(finishVideo);
+    };
+    video.onended = video.onclick = finishVideo;
+
+    byId('loading').hidden = true;
+    document.querySelector('.game-window').setAttribute('aria-busy', 'false');
+
+    soundLabel();
+    chess.updateStatus();
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(.05, (now - last) / 1000);
+      last = now;
+      chess.render(dt * 1000);
+      requestAnimationFrame(loop);
+    }
     requestAnimationFrame(loop);
   } catch (error) {
-    message.textContent = error.message;
-    message.className = 'loading-error';
-    const button = document.createElement('button'); button.className = 'retry-button'; button.textContent = '重新載入';
-    button.onclick = () => location.reload(); message.parentElement.append(button);
+    byId('loading').hidden = false;
+    byId('load-message').textContent = error.message;
+    const retry = document.createElement('button');
+    retry.textContent = '重新載入';
+    retry.onclick = () => location.reload();
+    byId('load-message').parentElement.append(retry);
     console.error(error);
   }
 }

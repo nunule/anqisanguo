@@ -151,3 +151,88 @@ test('opening manual save after automatic resume selects a manual slot', () => {
   assert.equal(menu.selectedSlot, 0);
   assert.equal(menu.screen, Screen.SAVE);
 });
+
+test('cannon can jump over terrain obstacles to capture revealed enemy', () => {
+  const b = empty(); piece(b, 5, 2, 7); piece(b, 5, 8, 1, 2);
+  assert.equal(has(b, 5, 2, 5, 8), false);
+  b.map.cells[5 * 16 + 4] = 5;
+  assert.equal(b.isObstacle(5, 4), true);
+  assert.equal(has(b, 5, 2, 5, 8), true, 'cannon jumps obstacle terrain');
+  b.map.cells[5 * 16 + 6] = 5;
+  assert.equal(has(b, 5, 2, 5, 8), false);
+});
+
+test('diagonal 1-step moves are blocked if both orthogonal corner paths are obstructed', () => {
+  const b = empty();
+  // Kind 2 (謀士) has diagonal moves: [1, 1], [1, -1], [-1, 1], [-1, -1]
+  piece(b, 5, 5, 2);
+  assert.equal(has(b, 5, 5, 6, 6), true);
+  // Block one corner path (6, 5) with a piece: still allowed via (5, 6)
+  piece(b, 6, 5, 5, 1);
+  assert.equal(has(b, 5, 5, 6, 6), true);
+  // Block both corner paths: now blocked
+  piece(b, 5, 6, 5, 1);
+  assert.equal(has(b, 5, 5, 6, 6), false);
+});
+
+test('generic unit reveal dynamically claims unit for revealing player', () => {
+  const s = new BattleSession(data, 1);
+  s.board = empty();
+  const p = piece(s.board, 4, 4, 5, 2, true);
+  p.id = 18;
+  s.turn = 1;
+  s.commit({ type: 'reveal', r: 4, c: 4 });
+  const revealed = s.board.getPiece(4, 4);
+  assert.equal(revealed.covered, false);
+  assert.equal(revealed.faction, 1, 'claimed by turn 1 player');
+  assert.equal(revealed.id, 18);
+});
+
+test('faction with 0 visible pieces is not eliminated while covered pieces remain on the board', () => {
+  const s = new BattleSession(data, 1);
+  s.board = empty();
+  piece(s.board, 4, 4, 5, 1);
+  piece(s.board, 8, 8, 5, 2, true);
+  s.advance();
+  assert.equal(s.eliminated.includes(3), false, 'cannot eliminate faction while covered units remain');
+  s.board.getPiece(8, 8).covered = false;
+  s.advance();
+  assert.equal(s.eliminated.includes(3), true, 'eliminated once no covered pieces remain');
+});
+
+test('isValidSnapshot accepts generic units claimed across factions within map total quota', () => {
+  const s = new BattleSession(data, 1); // Map 1 (虎牢關, 16x16)
+  // Map 1 has 战车 (baseId 30): Shu=2, Wei=2, Wu=2 (total 6 across all factions).
+  // Even if faction 2 claims 3 战车 (id 31, kind 8) exceeding its initial quota of 2,
+  // snapshot must remain valid because 3 <= 6!
+  s.board = empty();
+  // Place three Wei Zhanche (id 31, kind 8)
+  const z1 = piece(s.board, 2, 2, 8, 2, false); z1.id = 31; z1.uid = 100;
+  const z2 = piece(s.board, 4, 4, 8, 2, false); z2.id = 31; z2.uid = 101;
+  const z3 = piece(s.board, 6, 6, 8, 2, false); z3.id = 31; z3.uid = 102;
+  const p1 = piece(s.board, 8, 8, 1, 1, false); p1.id = 0; p1.uid = 103; // Liu Bei
+  const p2 = piece(s.board, 10, 10, 1, 3, false); p2.id = 12; p2.uid = 104; // Sun Quan
+  s.turn = 2;
+  assert.equal(isValidSnapshot(data, s.snapshot()), true, 'valid when generic total is within map total');
+  // Add 4 more Zhanche (total 7 > 6)
+  const z4 = piece(s.board, 1, 1, 8, 2, false); z4.id = 31; z4.uid = 105;
+  const z5 = piece(s.board, 3, 3, 8, 2, false); z5.id = 31; z5.uid = 106;
+  const z6 = piece(s.board, 5, 5, 8, 2, false); z6.id = 31; z6.uid = 107;
+  const z7 = piece(s.board, 7, 7, 8, 2, false); z7.id = 31; z7.uid = 108;
+  assert.equal(isValidSnapshot(data, s.snapshot()), false, 'exceeding map total generic quota is rejected');
+});
+
+test('60 consecutive moves without capture or reveal ends game in a draw', () => {
+  const s = new BattleSession(data, 1);
+  s.board = empty();
+  // Place 3 pieces in non-attacking positions with correct kinds (1: 主公)
+  piece(s.board, 0, 0, 1, 1, false); s.board.getPiece(0, 0).id = 0; s.board.getPiece(0, 0).uid = 1;
+  piece(s.board, 0, 10, 1, 2, false); s.board.getPiece(0, 10).id = 6; s.board.getPiece(0, 10).uid = 2;
+  piece(s.board, 10, 0, 1, 3, false); s.board.getPiece(10, 0).id = 12; s.board.getPiece(10, 0).uid = 3;
+  s.noCaptureMoves = 59;
+  s.turn = 1;
+  // Move piece at (0, 0) to (0, 1)
+  s.commit({ type: 'move', fromR: 0, fromC: 0, r: 0, c: 1 });
+  assert.equal(s.outcome, 'draw', 'triggers draw at 60 moves without capture');
+  assert.ok(s.log[0].includes('作和'));
+});

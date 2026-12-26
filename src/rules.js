@@ -8,8 +8,8 @@ export class GameRules {
     const dr = Math.sign(nr - r), dc = Math.sign(nc - c);
     let count = 0;
     for (let rr = r + dr, cc = c + dc; rr !== nr || cc !== nc; rr += dr, cc += dc) {
-      if (!board.isValidCoord(rr, cc)) return Infinity;
-      if (board.getPiece(rr, cc)) count++;
+      if (!board.isInBounds(rr, cc)) return Infinity;
+      if (board.getPiece(rr, cc) || board.isObstacle(rr, cc)) count++;
     }
     return count;
   }
@@ -27,7 +27,7 @@ export class GameRules {
       if (piece.kind === 7) {
         if (this.linePieces(board, r, c, nr, nc) !== (target ? 1 : 0)) continue;
       } else if (straight && this.linePieces(board, r, c, nr, nc) !== 0) continue;
-      else if (Math.abs(dr) + Math.abs(dc) === 3 && dr && dc) {
+      else if (dr && dc) {
         if (!this.clearBentPath(board, r, c, nr, nc, true) &&
             !this.clearBentPath(board, r, c, nr, nc, false)) continue;
       }

@@ -1,9 +1,13 @@
 const BASE = '/assets/original/';
 const UI_IMAGES = ['back', 's1', 's2', 's3', 'com-b', 'com-p', 'com-c', 'stage-b',
   'stage-1', 'stage-2', 'stage-3', 'stage-4', 'stage-5', 'load-b',
+  'upstep', 'downstep',
   'ui-jman', 'ui-jman00', 'ui-jman01', 'ui-jman02', 'ui-jman03', 'ui-jman04', 'ui-jman05', 'ui-jman06',
   'ui-load-b', 'ui-load-w', 'ui-save-w', 'ui-yes', 'ui-no',
-  'ui-object', 'ui-winner-b', 'ui-winner-r', 'ui-winner-y'];
+  'ui-object', 'ui-winner-b', 'ui-winner-r', 'ui-winner-y',
+  'ui-winnerb1', 'ui-winnerb2', 'ui-winnerb3', 'ui-winnerb4',
+  'ui-winnerr1', 'ui-winnerr2', 'ui-winnerr3', 'ui-winnerr4',
+  'ui-winnery1', 'ui-winnery2', 'ui-winnery3', 'ui-winnery4'];
 
 export class AssetManager {
   constructor() { this.images = new Map(); this.data = null; this.pixelMasks = new Map(); }

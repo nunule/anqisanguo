@@ -71,6 +71,14 @@ export class Renderer {
         this.ctx.strokeStyle = '#ffe583'; this.ctx.strokeRect(342.5, 156.5 + i * 42, 99, 29);
       }
     });
+    this.image('upstep', 237, 284);
+    if (game.hoverButton === 'back') {
+      this.ctx.strokeStyle = '#ffe583'; this.ctx.strokeRect(234.5, 283.5, 76, 39);
+    }
+    this.image('downstep', 337, 284);
+    if (game.hoverButton === 'next') {
+      this.ctx.strokeStyle = '#ffe583'; this.ctx.strokeRect(334.5, 283.5, 76, 39);
+    }
     this.text('點擊各軍設定玩家或電腦', 320, 122, 14, '#f5e9b6', 'center');
     this.text('三家爭霸  ·  可同機對弈或全電腦觀戰', 320, 360, 12, '#d0c6ac', 'center');
   }
@@ -84,6 +92,14 @@ export class Renderer {
         this.text('▶', 231, y + 14, 11);
       }
     });
+    this.image('upstep', 237, 284);
+    if (game.hoverButton === 'back') {
+      this.ctx.strokeStyle = '#ffe583'; this.ctx.strokeRect(234.5, 283.5, 76, 39);
+    }
+    this.image('downstep', 337, 284);
+    if (game.hoverButton === 'start') {
+      this.ctx.strokeStyle = '#ffe583'; this.ctx.strokeRect(334.5, 283.5, 76, 39);
+    }
     this.text('選 擇 戰 場', 320, 122, 18, '#ffdc72', 'center');
     const map = assets.data.maps[game.mapId - 1];
     const count = assets.data.characters.reduce((n, c) => n + c.counts[map.id - 1], 0);
@@ -105,7 +121,7 @@ export class Renderer {
     ctx.save(); ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); ctx.clip();
     ctx.translate(tr.x, tr.y); ctx.scale(tr.scale, tr.scale);
     this.image(`map${session.mapId}`);
-    this.scenery(game, false);
+    this.scenery(game);
     const selected = game.selected;
     const inspection = game.getInspection?.();
     if (game.grid || selected) {
@@ -167,7 +183,6 @@ export class Renderer {
       }
       ctx.globalAlpha = 1;
     }
-    this.scenery(game, true);
     if (game.overview) {
       ctx.strokeStyle = '#fff3af'; ctx.lineWidth = 2 / tr.scale;
       ctx.strokeRect(game.camera.x, game.camera.y, f.w, f.h);
@@ -177,12 +192,11 @@ export class Renderer {
     // jman.pcx has empty button wells; jman00.pcx contains the normal captions.
     this.image('ui-jman00', 0, 411);
     const toolbarIndex = ['load', 'save', 'sound', 'music', 'title', 'pause'].indexOf(game.hoverButton);
-    if (toolbarIndex >= 0) this.image(`ui-jman0${toolbarIndex + 1}`, [100, 187, 273, 359, 445, 531][toolbarIndex], 429);
+    if (toolbarIndex >= 0) this.image(`ui-jman0${toolbarIndex + 1}`, [97, 183, 270, 356, 441, 526][toolbarIndex], 426);
     const faction = Factions[session.turn - 1];
-    ctx.fillStyle = 'rgba(8,10,9,.82)'; ctx.fillRect(18, 43, 604, 25);
-    this.text(board.map.name, 27, 56, 12, '#e1cf9b');
-    this.text(`${faction.leader}軍  ${session.humanTurn ? '玩家' : '電腦'}`, 320, 56, 14, faction.color, 'center');
-    this.text(`第 ${session.moves + 1} 手`, 610, 56, 12, '#e1cf9b', 'right');
+    this.text(board.map.name, 32, 21, 13, '#f5e4b3');
+    this.text(`${faction.leader}軍  ${session.humanTurn ? '玩家' : '電腦'}`, 320, 21, 14, faction.color, 'center');
+    this.text(`第 ${session.moves + 1} 手`, 608, 21, 13, '#f5e4b3', 'right');
     ctx.save(); ctx.beginPath(); ctx.arc(56, 444, 24, 0, Math.PI * 2); ctx.clip();
     ctx.fillStyle = '#151815'; ctx.fillRect(30, 418, 52, 52);
     const infoPiece = inspection?.piece ?? (selected ? board.getPiece(selected.r, selected.c) : null);
@@ -193,12 +207,15 @@ export class Renderer {
     if (inspection) {
       const { moves, piece } = inspection;
       const attacks = moves.filter(move => move.type !== 'move').length;
-      ctx.fillStyle = 'rgba(8,10,9,.9)'; ctx.fillRect(18, 365, 604, 44);
+      ctx.fillStyle = 'rgba(12,15,12,.88)'; ctx.fillRect(96, 376, 510, 31);
+      ctx.strokeStyle = '#5a523b'; ctx.strokeRect(96.5, 376.5, 509, 30);
       this.text(`${Factions[piece.faction - 1].name}軍 ${assets.character(piece.id).name} · ${UnitKinds[piece.kind - 1].name} · 可走 ${moves.length - attacks} 格 / 可攻擊 ${attacks} 子`,
-        320, 378, 12, Factions[piece.faction - 1].color, 'center');
-      this.text(game.overview ? '全景 · 懸停查看範圍 · 點擊定位 · 右鍵返回' :
-        '軍色圓點 可走 · 紅叉 可攻擊 · 灰點 受阻 · Shift＋點擊 只查看', 320, 397, 11, '#e7dfc5', 'center');
-    } else if (game.overview) this.text('全景  ·  點擊定位  ·  右鍵返回', 320, 398, 12, '#fff1be', 'center');
+        351, 391, 12, Factions[piece.faction - 1].color, 'center');
+    } else if (game.overview) {
+      ctx.fillStyle = 'rgba(12,15,12,.88)'; ctx.fillRect(96, 376, 510, 31);
+      ctx.strokeStyle = '#5a523b'; ctx.strokeRect(96.5, 376.5, 509, 30);
+      this.text('全景  ·  點擊定位  ·  右鍵返回', 351, 391, 12, '#fff1be', 'center');
+    }
   }
   rangeMarker(x, y, type, color, scale = 1) {
     const ctx = this.ctx, blocked = type === 'blocked', attack = !blocked && type !== 'move';
@@ -215,12 +232,11 @@ export class Renderer {
     }
     ctx.restore();
   }
-  scenery(game, foreground) {
+  scenery(game) {
     const map = game.session.board.map, scenery = map.scenery;
     const atlas = assets.image(`scenery-${map.id}`);
     if (!scenery || !atlas) return;
     for (const instance of scenery.instances) {
-      if ((instance.layer !== 0) !== foreground) continue;
       const group = scenery.groups[instance.group];
       if (!group?.length) continue;
       const total = group.reduce((n, step) => n + step.duration, 0);
@@ -239,7 +255,9 @@ export class Renderer {
   piece(piece, x, y, time, mode = 'idle', elapsed = 0, overview = false, scale = 1) {
     const ctx = this.ctx;
     if (piece.covered) {
-      const img = assets.image(`flag-${String(2 + Math.floor((time + piece.phase) / 150) % 4).padStart(2, '0')}`);
+      const baseFlag = Factions[piece.faction - 1]?.flag ?? [2, 6, 10][piece.uid % 3];
+      const frameIdx = baseFlag + Math.floor((time + piece.phase) / 150) % 4;
+      const img = assets.image(`flag-${String(frameIdx).padStart(2, '0')}`);
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
       if (img) ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height), img.width, img.height);
       return;
@@ -268,7 +286,8 @@ export class Renderer {
   }
   slots(game) {
     this.image('load-b', 160, 140);
-    this.text(game.screen === Screen.SAVE ? '儲 存 進 度' : '讀 取 進 度', 320, 120, 20, '#ffe191', 'center');
+    const isSave = game.screen === Screen.SAVE;
+    this.text(isSave ? '儲 存 進 度' : '讀 取 進 度', 320, 130, 18, '#ffe583', 'center');
     const slots = game.saves.readAll();
     for (let i = 0; i < 5; i++) {
       const y = 160 + i * 25, slot = slots[i];
@@ -282,9 +301,8 @@ export class Renderer {
         this.text(Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit' }), 442, y + 2, 10, '#aaa894', 'right');
       } else this.text('空 白 進 度', 224, y + 2, 12, '#8c8b7c');
     }
-    const auto = slots[5];
-        if (game.screen === Screen.LOAD && auto) this.button(`自動進度 · ${assets.data.maps[auto.state.mapId - 1].name}`, 207, 355, 226, 28, game.selectedSlot === 5);
-    if (game.screen === Screen.SAVE) this.text('選擇欄位後按「下一步」儲存', 320, 360, 12, '#d4c9aa', 'center');
+    this.button('返回', 233, 286, 79, 32, game.hoverButton === 'back');
+    this.button(isSave ? '儲存' : '讀取', 333, 286, 79, 32, game.hoverButton === 'slot-confirm');
   }
   pause(game) {
     this.ctx.fillStyle = 'rgba(0,0,0,.5)'; this.ctx.fillRect(16, 42, 608, 368);
@@ -336,12 +354,14 @@ export class Renderer {
   }
   result(game) {
     const outcome = game.session.outcome, faction = Factions.find(f => f.id === outcome);
-    this.image(`ui-winner-${faction?.winner ?? 'b'}`);
-    this.ctx.fillStyle = 'rgba(0,0,0,.72)'; this.ctx.fillRect(75, 302, 490, 148);
-    this.ctx.strokeStyle = '#c8aa62'; this.ctx.strokeRect(75.5, 302.5, 489, 147);
-    this.text(faction ? `${faction.leader}軍 統 一 天 下` : '三 軍 和 局', 320, 330, 26, '#ffe17b', 'center');
-    this.text(`${game.session.board.map.name}  ·  共 ${game.session.moves} 手`, 320, 366, 14, '#ece0c0', 'center');
-    this.button('再戰一局', 156, 400, 150, 30);
-    this.button('回主畫面', 334, 400, 150, 30);
+    const winnerKey = faction?.winner ?? 'b';
+    this.image(`ui-winner-${winnerKey}`);
+    if (faction) {
+      // 4 authentic 88x88 victory calligraphy seal stamps
+      const startX = 144, y = 160;
+      for (let i = 1; i <= 4; i++) {
+        this.image(`ui-winner${winnerKey}${i}`, startX + (i - 1) * 88, y);
+      }
+    }
   }
 }

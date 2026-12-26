@@ -103,3 +103,15 @@ test('an in-progress animation suppresses stale inspection and selection changes
   assert.equal(game.getInspection(), null); click(game, 5, 6);
   assert.equal(game.session.moves, 0); assert.deepEqual(game.inspected, { r: 5, c: 5 });
 });
+
+test('clicking a covered piece while a unit is selected deselects the unit instead of revealing', () => {
+  const game = setup();
+  put(game, 5, 5, 0);
+  const covered = put(game, 5, 7, 8, true);
+  click(game, 5, 5);
+  assert.deepEqual(game.selected, { r: 5, c: 5 });
+  click(game, 5, 7);
+  assert.equal(game.selected, null, 'friendly piece must be deselected');
+  assert.equal(covered.covered, true, 'covered piece must NOT be revealed');
+  assert.equal(game.session.moves, 0, 'must not consume turn');
+});

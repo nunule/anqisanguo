@@ -7,9 +7,15 @@ export class Board {
     this.cols = map.cols;
     this.grid = Array.from({ length: this.rows }, () => Array(this.cols).fill(null));
   }
-  isValidCoord(r, c) {
+  isInBounds(r, c) {
     return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 &&
-      r < this.rows && c < this.cols && this.map.cells[r * 16 + c] !== 5;
+      r < this.rows && c < this.cols;
+  }
+  isObstacle(r, c) {
+    return this.isInBounds(r, c) && this.map.cells[r * 16 + c] === 5;
+  }
+  isValidCoord(r, c) {
+    return this.isInBounds(r, c) && !this.isObstacle(r, c);
   }
   getPiece(r, c) { return this.grid[r]?.[c] ?? null; }
   setPiece(r, c, piece) {

@@ -4,13 +4,13 @@ export const Screen = Object.freeze({ TITLE: 'title', PLAYERS: 'players', STAGE:
 export class ViewConstants {
   static WIDTH = 640;
   static HEIGHT = 480;
-  static FIELD = Object.freeze({ x: 16, y: 42, w: 608, h: 368 });
+  static FIELD = Object.freeze({ x: 33, y: 43, w: 572, h: 368 });
   static STEP_X = 52;
   static STEP_Y = 26;
   static PAN_SPEED = 340;
-  static AI_DELAY = 650;
-  static MOVE_TIME = 340;
-  static REVEAL_TIME = 350;
+  static AI_DELAY = 800;
+  static MOVE_TIME = 380;
+  static REVEAL_TIME = 420;
 }
 
 export const Factions = Object.freeze([
